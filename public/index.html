@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Coinquest</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1 class="logo">Coinquest</h1>
+    <span id="conn" class="conn">connecting…</span>
+  </header>
+
+  <main>
+    <section id="lobby" hidden>
+      <p class="tagline">Bet your land on a coin flip. Last one with land wins.</p>
+
+      <div class="card note" id="joinCard">
+        <h2>Join the game</h2>
+        <form id="joinForm" class="row">
+          <input id="nameInput" maxlength="16" placeholder="Your name" autocomplete="off" required>
+          <button class="primary">Join</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Players <span id="playerCount" class="hint"></span></h2>
+        <ul id="lobbyPlayers" class="players"></ul>
+        <div id="myColor" hidden>
+          <p class="hint">Your color</p>
+          <div id="colorPicker" class="swatches"></div>
+          <button id="leaveBtn" class="ghost">Leave</button>
+        </div>
+      </div>
+
+      <div class="card" id="hostCard" hidden>
+        <h2>Host settings</h2>
+        <form id="settingsForm" class="settings">
+          <label>Width <input id="setW" type="number" min="5" max="200"></label>
+          <label>Height <input id="setH" type="number" min="5" max="200"></label>
+          <label>Start n×n <input id="setN" type="number" min="1" max="60"></label>
+          <button>Save</button>
+        </form>
+        <button id="startBtn" class="primary big">Start game</button>
+      </div>
+
+      <p id="waitMsg" class="hint center"></p>
+    </section>
+
+    <section id="game" hidden>
+      <div class="board-col">
+        <div id="shareBar" class="share-bar" aria-label="Share of the board"></div>
+        <div id="boardWrap">
+          <canvas id="board"></canvas>
+          <div id="coin" hidden>
+            <div class="coin-stage">
+              <div class="coin-toss">
+                <div class="coin3d">
+                  <div class="face front"></div>
+                  <div class="face back"></div>
+                </div>
+              </div>
+              <div class="coin-shadow"></div>
+            </div>
+            <div class="coin-text"></div>
+          </div>
+          <div id="delta" hidden></div>
+        </div>
+      </div>
+      <aside>
+        <div class="card note" id="turnCard">
+          <div id="turnText"></div>
+          <div id="selInfo"></div>
+          <div class="row" id="betRow">
+            <button id="betBtn" class="primary big" disabled>Flip coin</button>
+            <button id="clearBtn" class="ghost">Clear</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2 id="scoresTitle">Land</h2>
+          <ol id="scores" class="players"></ol>
+        </div>
+        <div class="card" id="hostGameCard" hidden>
+          <h2>Host</h2>
+          <div class="row">
+            <button id="skipBtn">Skip turn</button>
+            <button id="stopBtn" class="danger">End game</button>
+            <button id="newBtn" class="primary">New game</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Log</h2>
+          <ul id="log"></ul>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <div id="toast" hidden></div>
+
+  <script src="/rules.js"></script>
+  <script src="/client.js"></script>
+</body>
+</html>

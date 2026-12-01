@@ -1,0 +1,13 @@
+{
+  "name": "coinquest",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Multiplayer coin-flip land conquest on a checkered board, played over the local network.",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/rules.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
