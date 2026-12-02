@@ -89,7 +89,16 @@
             <button id="newBtn" class="primary">New game</button>
           </div>
         </div>
-        <div class="card">
+        <div class="card" id="chatCard">
+          <h2>Chat</h2>
+          <ul id="chat"></ul>
+          <form id="chatForm" class="row">
+            <input id="chatInput" maxlength="200" placeholder="Say something…" autocomplete="off">
+            <button>Send</button>
+          </form>
+          <p id="chatHint" class="hint" hidden>Join the game to chat</p>
+        </div>
+        <div class="card" id="logCard">
           <h2>Log</h2>
           <ul id="log"></ul>
         </div>

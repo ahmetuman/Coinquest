@@ -29,6 +29,7 @@ let sel = null;       // { x0, y0, x1, y1 } in cells
 let dragging = false;
 let cell = 10;
 let fadeRun = 0;      // id of the running "cells change" animation
+let chatShown = -1;   // id of the newest chat message on screen
 
 // ---------- helpers ----------
 function el(tag, props = {}, ...children) {
@@ -79,6 +80,7 @@ events.onopen = () => { $('conn').textContent = 'connected'; $('conn').classList
 events.onerror = () => { $('conn').textContent = 'reconnecting…'; $('conn').classList.remove('on'); };
 events.onmessage = (e) => {
   latest = JSON.parse(e.data);
+  renderChat(latest); // chat updates right away, even during a coin flip
   if (!animating) processLatest();
 };
 
@@ -179,6 +181,9 @@ function render(s) {
   if (s.phase !== 'playing') { sel = null; dragging = false; }
   $('lobby').hidden = s.phase !== 'lobby';
   $('game').hidden = s.phase === 'lobby';
+  // One chat card, moved into whichever screen is showing (only when it changes, so typing isn't interrupted).
+  const chatBefore = s.phase === 'lobby' ? $('waitMsg') : $('logCard');
+  if ($('chatCard').nextElementSibling !== chatBefore) chatBefore.before($('chatCard'));
   if (s.phase === 'lobby') renderLobby(s);
   else renderGame(s);
 }
@@ -267,6 +272,23 @@ function renderGame(s) {
 
   sizeCanvas();
   updateSelection();
+}
+
+function renderChat(s) {
+  const mine = me(s);
+  $('chatForm').hidden = !mine;
+  $('chatHint').hidden = !!mine;
+  const last = s.chat.length ? s.chat[s.chat.length - 1].id : 0;
+  if (last === chatShown) return;
+  chatShown = last;
+  const list = $('chat');
+  const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 30;
+  list.replaceChildren(...s.chat.map((m) => el('li', {},
+    dot(m.color),
+    el('span', {}, el('b', { textContent: `${m.name}: ` }), m.text),
+  )));
+  if (!s.chat.length) list.append(el('li', { className: 'hint', textContent: 'No messages yet' }));
+  if (atBottom) list.scrollTop = list.scrollHeight;
 }
 
 // One segment per player, kept between renders so widths animate.
@@ -496,6 +518,11 @@ $('clearBtn').onclick = () => { sel = null; updateSelection(); };
 
 $('joinForm').onsubmit = (e) => { e.preventDefault(); act('join', { name: $('nameInput').value }); };
 $('leaveBtn').onclick = () => act('leave');
+$('chatForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const text = $('chatInput').value.trim();
+  if (text && await act('chat', { text })) $('chatInput').value = '';
+};
 const saveSettings = () => act('settings', { w: Number($('setW').value), h: Number($('setH').value), n: Number($('setN').value) });
 $('settingsForm').onsubmit = (e) => {
   e.preventDefault();

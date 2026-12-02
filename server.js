@@ -28,6 +28,7 @@ const game = {
   order: [], turn: null,        // turn order (slots) and whose turn it is
   lastBet: null, betId: 0,
   log: [], standings: null,
+  chat: [], chatId: 0,          // chat: { id, slot, name, color, text }; kept across games
 };
 const clients = new Set();      // open SSE connections: { res, token, isHost }
 
@@ -36,11 +37,17 @@ const bySlot = (s) => game.players.find((p) => p.slot === s);
 const isOnline = (p) => [...clients].some((c) => c.token === p.token);
 const nameOf = (slot) => (bySlot(slot) || { name: '?' }).name;
 
+// Only serve on localhost and on this PC's addresses in the private 10.0.2.x network.
+const LAN_PREFIX = '10.0.2.';
+function lanAddresses() {
+  return Object.values(os.networkInterfaces()).flat()
+    .filter((a) => a && a.family === 'IPv4' && a.address.startsWith(LAN_PREFIX))
+    .map((a) => a.address);
+}
+
 // Addresses other devices on the network can use to reach this PC.
 function lanLinks() {
-  return Object.values(os.networkInterfaces()).flat()
-    .filter((a) => a && a.family === 'IPv4' && !a.internal)
-    .map((a) => `http://${a.address}:${PORT}`);
+  return lanAddresses().map((ip) => `http://${ip}:${PORT}`);
 }
 
 function addLog(text) {
@@ -57,7 +64,7 @@ function publicState() {
       online: isOnline(p), land: game.grid ? Rules.countLand(game.grid, p.slot) : 0,
     })),
     turn: game.turn, lastBet: game.lastBet, log: game.log.slice(-60), standings: game.standings,
-    links: lanLinks(),
+    links: lanLinks(), chat: game.chat.slice(-50),
   };
 }
 
@@ -184,6 +191,15 @@ const actions = {
     if (game.players.filter((p) => p.alive).length <= 1) endGame('Last one standing');
     else advanceTurn();
   },
+  chat(me, body) {
+    need(me, 'Join the game to chat');
+    const text = String(body.text || '').trim().slice(0, 200);
+    need(text, 'Type a message');
+    need(Date.now() - (me.lastChat || 0) >= 1000, 'Slow down a little');
+    me.lastChat = Date.now();
+    game.chat.push({ id: ++game.chatId, slot: me.slot, name: me.name, color: me.color, text });
+    if (game.chat.length > 100) game.chat.shift();
+  },
   skip(me, body, ctx) {
     need(ctx.isHost && game.phase === 'playing', 'Only the host can skip turns');
     addLog(`Host skipped ${nameOf(game.turn)}'s turn`);
@@ -230,7 +246,7 @@ function reply(res, status, obj) {
   res.end(JSON.stringify(obj));
 }
 
-const server = http.createServer(async (req, res) => {
+const handler = async (req, res) => {
   const url = new URL(req.url, 'http://x');
 
   if (req.method === 'GET' && STATIC[url.pathname]) {
@@ -272,21 +288,27 @@ const server = http.createServer(async (req, res) => {
 
   res.writeHead(404);
   res.end('Not found');
-});
+};
 
 // Keep SSE connections alive through proxies / idle timeouts.
 setInterval(() => { for (const c of clients) c.res.write(': ping\n\n'); }, 20000);
 
-server.on('error', (e) => {
-  if (e.code === 'EADDRINUSE') console.error(`Port ${PORT} is already in use. Start with another port: PORT=4000 ./setup.sh`);
-  else console.error(e);
-  process.exit(1);
-});
+const hosts = ['127.0.0.1', ...lanAddresses()];
+let listening = 0;
+for (const host of hosts) {
+  const server = http.createServer(handler);
+  server.on('error', (e) => {
+    if (e.code === 'EADDRINUSE') console.error(`Port ${PORT} is already in use. Start with another port: PORT=4000 ./setup.sh`);
+    else console.error(e);
+    process.exit(1);
+  });
+  server.listen(PORT, host, () => { if (++listening === hosts.length) printLinks(); });
+}
 
-server.listen(PORT, '0.0.0.0', () => {
+function printLinks() {
   const lan = lanLinks();
   console.log('\n  Coinquest is running\n');
   console.log(`  Host (this PC):   http://localhost:${PORT}`);
   console.log(`  Players (LAN):    ${lan.length ? lan.join('\n                    ') : '(no network address found)'}`);
   console.log('\n  Open the localhost link on this PC to get host controls. Ctrl+C to stop.\n');
-});
+}
